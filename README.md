@@ -21,19 +21,28 @@ It includes:
 - scratching
 - grooming
 
+### ML architecture
+
+- **Frame encoder**: Pretrained ResNet18 or ResNet34 (torchvision), one feature vector per frame.
+- **Temporal model**: LSTM or GRU over the sequence of frame features.
+- **Classifier**: Fully connected layers + softmax for activity labels.
+
+Pipeline: video → extract 16 frames (fixed interval, 224×224) → normalize (ImageNet mean/std) → CNN → LSTM/GRU → FC → activity class.
+
 ### Repository structure
 
 ```
 petactvision/
   data/
-    raw/
-    processed/
+    raw/           # data/raw/<class>/*.mp4
+    processed/     # .npz frame sequences + manifest.csv
   notebooks/
-  models/
+  models/          # pet_activity_model.pt, label_map.json, confusion_matrix.png
   src/
     data/
       download_dataset.py
       preprocess_video.py
+      dataset.py    # PetVideoDataset, load_manifest
     features/
       extract_frames.py
     models/
@@ -44,7 +53,7 @@ petactvision/
       predict.py
     api/
       main.py
-  frontend/
+  frontend/        # Next.js + TypeScript + Tailwind
   configs/
     training_config.yaml
   tests/
@@ -99,7 +108,7 @@ python -m src.models.train_model --config configs/training_config.yaml
 python -m src.models.evaluate_model --config configs/training_config.yaml
 ```
 
-6) Run API:
+6) Run API (from repo root so `configs/` and `models/` are found):
 
 ```bash
 uvicorn src.api.main:app --host 0.0.0.0 --port 8000
@@ -113,15 +122,43 @@ npm install
 npm run dev
 ```
 
+### Inference API usage
+
+- **GET /health** — Returns `{ "status": "ok", "model_loaded": true }` when the model is loaded.
+- **POST /predict** — Form field `video`: upload a video file (.mp4, .avi, .mov, .webm). Response:
+  - `prediction`: predicted activity label
+  - `confidence`: score for that class
+  - `probabilities`: per-class probabilities
+  - `frames_base64`: JPEG base64 of extracted frames (for preview)
+  - `explanation`: short text describing the prediction
+
+CLI inference:
+
+```bash
+python -m src.inference.predict path/to/video.mp4 --config configs/training_config.yaml
+```
+
+### Tests
+
+From repo root (with venv activated):
+
+```bash
+pip install -r requirements.txt
+pytest tests/ -v
+```
+
+Unit tests cover dataset loading (`tests/test_dataset.py`) and inference shape/keys (`tests/test_inference.py`).
+
 ### Docker
 
-Run everything:
+Run API + frontend:
 
 ```bash
 docker-compose up --build
 ```
 
-Then open:
-- API: `http://localhost:8000/docs`
+- API: `http://localhost:8000` (docs: `http://localhost:8000/docs`)
 - Web: `http://localhost:3000`
+
+Mount `data/` and `models/` so you can use existing processed data and trained model. Train and preprocess locally or inside the API container as needed.
 

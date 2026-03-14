@@ -96,7 +96,9 @@ def preprocess_dataset(config_path: str | os.PathLike) -> Path:
                 }
             )
 
-    save_json(cfg["artifacts"]["label_map_path"], class_to_idx)
+    label_map_path = Path(cfg["artifacts"]["label_map_path"])
+    ensure_dir(label_map_path.parent)
+    save_json(label_map_path, class_to_idx)
     return manifest_path
 
 
