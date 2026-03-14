@@ -1,0 +1,40 @@
+project_name: "PetActVision"
+
+data:
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  classes:
+    - sleeping
+    - eating
+    - walking
+    - running
+    - playing
+    - scratching
+    - grooming
+
+preprocessing:
+  sequence_length: 16
+  frame_sampling_rate: 2  # take every Nth frame
+  resize: [224, 224]
+  max_videos_per_class: null
+
+training:
+  seed: 42
+  batch_size: 4
+  num_workers: 2
+  learning_rate: 0.0003
+  weight_decay: 0.0001
+  epochs: 10
+  val_split: 0.2
+  early_stopping_patience: 5
+  device: "auto"  # "auto" | "cpu" | "cuda"
+  rnn_hidden_size: 256
+  rnn_layers: 1
+  rnn_type: "lstm"  # "lstm" | "gru"
+  backbone: "resnet18"  # "resnet18" | "resnet34"
+  freeze_backbone: false
+
+artifacts:
+  model_path: "models/pet_activity_model.pt"
+  label_map_path: "models/label_map.json"
+  confusion_matrix_path: "models/confusion_matrix.png"
